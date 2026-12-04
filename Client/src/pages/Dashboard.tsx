@@ -1,9 +1,11 @@
-import React, { useEffect, useContext, useState, useRef } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useContext, useState } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { UserAuthContext } from "../contexts/Usercontext";
-import { Trash2 } from "lucide-react";
+import { Trash2, ArrowLeft, Copy, Check, AlertCircle, RefreshCw } from "lucide-react";
 import useTop from "../Hooks/useTop";
 import { toast } from "react-toastify";
+import ConfirmDialog from "../components/ConfirmDialog";
+import Skeleton from "../components/Skeleton";
 
 interface ResponseItem {
   id: number;
@@ -18,192 +20,346 @@ interface FeedbackData {
   responses: ResponseItem[];
 }
 
+type PendingDelete =
+  | { type: "feedback" }
+  | { type: "response"; responseId: number }
+  | null;
+
 const Dashboard: React.FC = () => {
   const { feedbackId } = useParams<{ feedbackId: string }>();
   const navigate = useNavigate();
   const { user } = useContext(UserAuthContext);
 
   const [data, setData] = useState<FeedbackData | null>(null);
-  const [loading, setLoading] = useState(true); // Loader only for initial fetch
-  const isInitialLoad = useRef(true);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  // Scroll to top on mount
   useTop();
 
-  /** Fetch feedback details */
-  const fetchFeedback = async (showLoader = false) => {
+  const fetchFeedback = useCallback(async (showLoader = false, signal?: AbortSignal) => {
     if (!feedbackId) return;
 
-    if (showLoader) setLoading(true);
+    if (showLoader) {
+      setLoading(true);
+      setErrorMsg("");
+    }
     try {
+      const token = localStorage.getItem("token");
       const resp = await fetch(
         `${import.meta.env.VITE_API_URL}/api/auth/dashboard/${feedbackId}`,
         {
           method: "GET",
+          signal,
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
         }
       );
 
-      if (!resp.ok) throw new Error("Failed to fetch feedback");
+      if (!resp.ok) {
+        if (resp.status === 401) {
+          throw new Error("Please sign in as the board owner to open this dashboard.");
+        }
+        throw new Error("Failed to fetch board details.");
+      }
 
       const result: FeedbackData[] = await resp.json();
-      setData(result[0]);
+      if (!result || result.length === 0) {
+        setData(null);
+        setErrorMsg("Board not found or you do not have access to it.");
+      } else {
+        setData(result[0]);
+        setErrorMsg("");
+      }
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
       console.error("Error fetching feedback:", err);
+      if (showLoader) {
+        setErrorMsg(
+          err instanceof Error ? err.message : "Could not load this dashboard."
+        );
+      }
     } finally {
       if (showLoader) setLoading(false);
     }
-  };
+  }, [feedbackId]);
 
   useEffect(() => {
-    fetchFeedback(true);
-    isInitialLoad.current = false;
+    const controller = new AbortController();
+    fetchFeedback(true, controller.signal);
 
+    return () => controller.abort();
+  }, [fetchFeedback, user]);
+
+  useEffect(() => {
+    if (errorMsg || deleting) return;
+
+    const controller = new AbortController();
     const interval = setInterval(() => {
-      fetchFeedback(false);
+      fetchFeedback(false, controller.signal);
     }, 5000);
 
-    return () => clearInterval(interval);
-  }, [feedbackId, user]);
+    return () => {
+      clearInterval(interval);
+      controller.abort();
+    };
+  }, [fetchFeedback, errorMsg, deleting]);
 
-  /** Delete a single response */
   const handleDeleteResponse = async (responseId: number) => {
-    if (!window.confirm("❗ Delete this response?")) return;
-    try {
-      const resp = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/auth/feedback/${feedbackId}/response/${responseId}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-
-      if (resp.ok) {
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                responses: prev.responses.filter((r) => r.id !== responseId),
-              }
-            : prev
-        );
-      }
-    } catch (err) {
-      console.error("Error deleting response:", err);
-    }
+    setPendingDelete({ type: "response", responseId });
   };
 
-  /** Delete entire feedback */
   const handleDeleteFeedback = async () => {
-    if (!window.confirm("⚠️ Are you sure you want to delete this feedback?"))
-      return;
-    try {
-      const resp = await fetch(
-        `${import.meta.env.VITE_API_URL}/api/auth/feedback/${feedbackId}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
+    setPendingDelete({ type: "feedback" });
+  };
 
-      if (resp.ok) {
-        toast.success("Question deleted successfully!");
-        navigate("/");
+  const confirmDelete = async () => {
+    if (!pendingDelete || !feedbackId) return;
+    setDeleting(true);
+
+    try {
+      if (pendingDelete.type === "response") {
+        const resp = await fetch(
+          `${import.meta.env.VITE_API_URL}/api/auth/feedback/${feedbackId}/response/${pendingDelete.responseId}`,
+          {
+            method: "DELETE",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          }
+        );
+
+        if (resp.ok) {
+          setData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  responses: prev.responses.filter(
+                    (r) => r.id !== pendingDelete.responseId
+                  ),
+                }
+              : prev
+          );
+          toast.success("Response deleted.");
+        } else {
+          toast.error("Failed to delete response.");
+        }
       } else {
-        toast.error("❌ Failed to delete feedback.");
+        const resp = await fetch(
+          `${import.meta.env.VITE_API_URL}/api/auth/feedback/${feedbackId}`,
+          {
+            method: "DELETE",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+          }
+        );
+
+        if (resp.ok) {
+          toast.success("Board deleted.");
+          navigate("/profile");
+        } else {
+          toast.error("Failed to delete board.");
+        }
       }
     } catch (err) {
-      console.error("Error deleting feedback:", err);
+      console.error("Error deleting:", err);
+      toast.error("Something went wrong. Please try again.");
+    } finally {
+      setDeleting(false);
+      setPendingDelete(null);
     }
   };
 
+  const shareUrl = `${window.location.origin}/feedback/${feedbackId}`;
   const answers = data?.responses || [];
 
+  const copyShareUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Clipboard write denied or unavailable
+    }
+  };
+
   return (
-    <div
-      className="min-h-screen flex flex-col items-center p-6"
-      style={{ backgroundColor: "var(--bg)", color: "var(--text)" }}
-    >
-      {/* Loader only for first time */}
-      {loading && (
-        <div className="fixed inset-0 flex items-center justify-center bg-[var(--bg)] z-50">
-          <div className="w-16 h-16 border-4 border-t-[var(--primary)] border-gray-300 rounded-full animate-spin"></div>
-        </div>
-      )}
+    <section className="desk flex-1 py-12">
+      <div className="container max-w-4xl space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <Link
+            to="/profile"
+            className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink no-underline"
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Back to profile</span>
+          </Link>
 
-      {/* Header */}
-      <div className="w-full max-w-4xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mt-4">
-        <div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-wide uppercase">
-            Dashboard
-          </h1>
-          <p className="opacity-70 text-sm mt-1">
-            Feedback ID: <span className="font-semibold">{feedbackId}</span>
-          </p>
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+            <RefreshCw size={13} aria-hidden="true" />
+            <span>Updates every 5s</span>
+          </span>
         </div>
 
-        <button
-          onClick={handleDeleteFeedback}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg border border-red-400 text-red-400 hover:bg-red-500/20 transition-colors duration-200"
-          title="Delete Feedback"
-        >
-          <Trash2 size={18} /> Delete Feedback
-        </button>
+        {loading && (
+          <div className="stock p-6 sm:p-8 space-y-6">
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-44 w-full" />
+          </div>
+        )}
+
+        {!loading && errorMsg && (
+          <div className="stock p-6 sm:p-8 space-y-4">
+            <div className="flex items-center gap-2.5 text-error font-medium">
+              <AlertCircle size={20} aria-hidden="true" />
+              <span>{errorMsg}</span>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Link to="/profile" className="btn btn--ink">
+                Open profile
+              </Link>
+              <Link to="/signin" className="btn btn--quiet">
+                Sign in
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {!loading && data && (
+          <div className="space-y-6">
+            <div className="stock reveal-card p-6 sm:p-8 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="space-y-1 min-w-0">
+                  <span className="fig text-xs text-muted block">
+                    Board ID: {feedbackId}
+                  </span>
+                  <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink break-words">
+                    {data.content}
+                  </h1>
+                  <p className="text-sm text-muted">
+                    Created by <span className="text-ink-2 font-medium">{data.user?.username || "Unknown"}</span>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={copyShareUrl}
+                    className="btn btn--sm btn--card"
+                  >
+                    {copied ? (
+                      <>
+                        <Check size={15} className="text-success" aria-hidden="true" />
+                        <span>Copied link</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy size={15} aria-hidden="true" />
+                        <span>Copy link</span>
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDeleteFeedback}
+                    className="btn btn--sm btn--danger"
+                    title="Delete board"
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                    <span>Delete board</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="stock reveal-card p-6 sm:p-8 space-y-5">
+              <div className="flex items-center justify-between gap-4 pb-3 border-b border-rule">
+                <h2 className="font-display text-xl text-ink">Responses</h2>
+                <span className="fig text-sm font-medium text-paid">
+                  {answers.length} {answers.length === 1 ? "reply" : "replies"}
+                </span>
+              </div>
+
+              {answers.length > 0 ? (
+                <ul className="space-y-3 list-none m-0 p-0">
+                  {answers.map((ans, idx) => (
+                    <li
+                      key={ans.id}
+                      className="rounded-input border border-rule bg-paper p-4 flex items-start justify-between gap-4"
+                    >
+                      <div className="space-y-1 min-w-0 flex-1">
+                        <span className="fig text-xs text-muted block">
+                          Reply {idx + 1}
+                        </span>
+                        <p className="text-ink break-words whitespace-pre-wrap leading-relaxed">
+                          {ans.content}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteResponse(ans.id)}
+                        className="icon-btn shrink-0 text-error hover:border-error"
+                        title="Delete response"
+                        aria-label={`Delete reply ${idx + 1}`}
+                      >
+                        <Trash2 size={16} aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="rounded-input border border-rule bg-paper p-8 text-center space-y-3">
+                  <p className="font-medium text-ink">No responses yet</p>
+                  <p className="text-sm text-muted mx-auto max-w-md">
+                    Copy your board link and share it to start receiving anonymous answers.
+                  </p>
+                  <div className="pt-1">
+                    <button
+                      type="button"
+                      onClick={copyShareUrl}
+                      className="btn btn--sm btn--ink"
+                    >
+                      {copied ? "Copied link" : "Copy board link"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Feedback Content */}
-      {data && !loading && (
-        <div className="mt-8 w-full max-w-4xl space-y-6">
-          {/* Feedback block */}
-          <div className="rounded-2xl p-6 border border-white/10 bg-white/5 shadow-lg">
-            <h2 className="text-2xl font-bold mb-4">
-              {data.user.username}'s Feedback
-            </h2>
-            <p className="text-lg leading-relaxed p-4 rounded-lg border border-white/10 bg-white/5 break-words whitespace-pre-wrap">
-              {data.content}
-            </p>
-          </div>
-
-          {/* Responses */}
-          <div className="rounded-2xl p-6 border border-white/10 bg-white/5 shadow-lg break-words overflow-x-hidden">
-            <h3 className="text-xl font-semibold mb-4">
-              Responses ({answers.length})
-            </h3>
-
-            {answers.length > 0 ? (
-              <ul className="space-y-3">
-                {answers.map((ans) => (
-                  <li
-                    key={ans.id}
-                    className="flex justify-between items-center p-4 rounded-lg border border-white/10 bg-white/5 hover:border-red-400/60 transition-colors duration-200"
-                  >
-                    <span className="break-words w-[calc(100%-3rem)]">{ans.content}</span>
-                    <button
-                      onClick={() => handleDeleteResponse(ans.id)}
-                      className="p-2 rounded-lg hover:bg-red-500/20 transition-colors duration-200"
-                      title="Delete Response"
-                    >
-                      <Trash2 size={18} className="text-red-400" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="opacity-60 italic">No responses yet.</p>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={
+          pendingDelete?.type === "feedback"
+            ? "Delete this feedback board?"
+            : "Delete this response?"
+        }
+        description={
+          pendingDelete?.type === "feedback"
+            ? "This permanently deletes the question and every anonymous response collected on it."
+            : "This permanently removes the selected anonymous reply from your board."
+        }
+        confirmLabel={
+          pendingDelete?.type === "feedback" ? "Delete board" : "Delete response"
+        }
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => {
+          if (!deleting) setPendingDelete(null);
+        }}
+      />
+    </section>
   );
 };
 

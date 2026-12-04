@@ -1,153 +1,305 @@
 @import "tailwindcss";
+@import "./tokens.css";
+@import "./base.css" layer(base);
+@import "react-toastify/dist/ReactToastify.css";
 
-:root {
-  /* Light Mode Defaults */
-  --bg: #ffffff;
-  --text: #000000;
-  --primary: #000000;
-  --secondary: #f3f4f6;
-  --border: #e5e7eb;
-  
-  /* Fonts */
-  --font-heading: "Outfit", sans-serif;
-  --font-ui: "Space Grotesk", sans-serif;
-  --font-body: "Space Grotesk", sans-serif;
+@layer components {
+  .desk {
+    background-color: var(--color-desk);
+    background-image:
+      radial-gradient(90% 120% at 0% 25%, color-mix(in oklab, var(--color-cotton) 65%, transparent), transparent 62%),
+      var(--tex-desk);
+  }
+
+  .stock {
+    background-color: var(--color-cotton);
+    background-image:
+      linear-gradient(105deg, color-mix(in oklab, var(--color-cotton) 95%, transparent), transparent 55%),
+      var(--tex-cotton);
+    color: var(--color-print);
+    border-radius: var(--radius-stock);
+    box-shadow: var(--edge-stock), var(--cast-stock);
+  }
+
+  .groove {
+    background-color: var(--color-paper-2);
+    border-radius: var(--radius-card);
+    box-shadow: var(--press-groove);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    min-height: 48px;
+    padding: 0 var(--space-lg);
+    border: 1px solid transparent;
+    border-radius: var(--radius-stock);
+    font-family: var(--font-body);
+    font-size: var(--text-md);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      transform var(--dur-micro) var(--ease-out),
+      background-color var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out),
+      box-shadow var(--dur-short) var(--ease-out);
+  }
+
+  .btn--sm {
+    min-height: 40px;
+    padding: 0 var(--space-md);
+    font-size: var(--text-sm);
+  }
+
+  .btn--ink {
+    background-color: var(--color-board);
+    color: var(--color-board-type);
+    box-shadow: var(--cast-stock);
+  }
+
+  .btn--card {
+    background-color: transparent;
+    color: var(--color-ink);
+    border-color: var(--color-rule-2);
+    box-shadow: none;
+  }
+
+  .btn--quiet {
+    background-color: transparent;
+    color: var(--color-ink);
+    border-color: var(--color-rule-2);
+  }
+
+  .btn--danger {
+    background-color: transparent;
+    color: var(--color-error);
+    border-color: color-mix(in oklab, var(--color-error) 45%, transparent);
+  }
+
+  @media (hover: hover) {
+    .btn:not(:disabled):not([aria-disabled="true"]):hover {
+      transform: translateY(-1px);
+    }
+    .btn--ink:not(:disabled):not([aria-disabled="true"]):hover {
+      background-color: var(--color-ink-2);
+      box-shadow: var(--cast-stock-lift);
+    }
+    [data-mode="dark"] .btn--ink:not(:disabled):not([aria-disabled="true"]):hover,
+    .dark .btn--ink:not(:disabled):not([aria-disabled="true"]):hover {
+      background-color: var(--color-ink);
+    }
+    .btn--card:not(:disabled):not([aria-disabled="true"]):hover {
+      background-color: var(--color-paper-2);
+      border-color: var(--color-muted);
+    }
+    .btn--quiet:not(:disabled):not([aria-disabled="true"]):hover {
+      background-color: var(--color-paper-2);
+      border-color: var(--color-muted);
+    }
+    .btn--danger:not(:disabled):not([aria-disabled="true"]):hover {
+      background-color: color-mix(in oklab, var(--color-error) 10%, transparent);
+      border-color: var(--color-error);
+    }
+  }
+
+  .btn:not(:disabled):not([aria-disabled="true"]):active {
+    transform: translateY(1px);
+  }
+
+  .btn:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  dialog[open] {
+    opacity: 1;
+    transform: scale(1);
+    transition:
+      opacity 180ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  dialog[open]::backdrop {
+    opacity: 1;
+    transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @starting-style {
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog[open] {
+      transform: none;
+    }
+    @starting-style {
+      dialog[open] {
+        transform: none;
+      }
+    }
+  }
+
+  .reveal-card {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+      opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  @starting-style {
+    .reveal-card {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal-card {
+      transform: none;
+    }
+    @starting-style {
+      .reveal-card {
+        transform: none;
+      }
+    }
+  }
+
+  .field {
+    width: 100%;
+    min-height: 48px;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--color-muted);
+    border-radius: var(--radius-input);
+    background-color: var(--color-cotton);
+    color: var(--color-ink);
+    outline: 2px solid transparent;
+    outline-offset: -3px;
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out);
+  }
+
+  .field::placeholder {
+    color: var(--color-muted);
+  }
+
+  @media (hover: hover) {
+    .field:not(:disabled):hover {
+      background-color: var(--color-paper-2);
+    }
+  }
+
+  .field:focus-visible {
+    outline-color: var(--color-focus);
+    border-color: var(--color-ink-2);
+  }
+
+  .field[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+
+  .field:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .stamp-ink {
+    color: var(--color-paid);
+    font-weight: 600;
+  }
+
+  .fig {
+    font-family: var(--font-outlier);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-input);
+    background-color: transparent;
+    color: var(--color-ink);
+    cursor: pointer;
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out),
+      transform var(--dur-micro) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .icon-btn:not(:disabled):hover {
+      background-color: var(--color-paper-2);
+      border-color: var(--color-muted);
+    }
+  }
+
+  .icon-btn:not(:disabled):active {
+    transform: translateY(1px);
+  }
+
+  .icon-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
 }
 
-/* Apple-style Gradient Text */
-.text-gradient {
-  background: linear-gradient(135deg, #111827 0%, #4f46e5 100%); /* Dark Gray to Indigo */
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  color: transparent; /* Fallback */
-}
-.dark .text-gradient {
-   background: linear-gradient(135deg, #ffffff 0%, #818cf8 100%); /* White to Indigo */
-   -webkit-background-clip: text;
-   background-clip: text;
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
-/* Apple-style Hover Card */
-.apple-card {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: all 0.4s ease;
-}
-.apple-card:hover {
-  transform: translateY(-5px) scale(1.02);
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.3);
-  border-color: rgba(255, 255, 255, 0.2);
+.skeleton-shimmer {
+  background-color: var(--color-paper-2);
+  background-image: linear-gradient(
+    90deg,
+    var(--color-paper-2) 0%,
+    var(--color-paper-3) 50%,
+    var(--color-paper-2) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
 }
 
-/* GLITCH EFFECT */
-.glitch {
-  position: relative;
-}
-.glitch::before,
-.glitch::after {
-  content: attr(data-text);
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.8; 
-}
-.glitch::before {
-  color: #ff00ff;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-  transform: translate(-2px);
-  z-index: -1;
-  display: none;
-}
-.glitch::after {
-  color: #00ffff;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
-  transform: translate(2px);
-  z-index: -2;
-  display: none;
-}
-
-/* Trigger glitch on hover */
-.glitch:hover::before {
-  display: block;
-  animation: glitch-anim-1 0.4s infinite linear alternate-reverse;
-}
-.glitch:hover::after {
-  display: block;
-  animation: glitch-anim-2 0.4s infinite linear alternate-reverse;
-}
-
-@keyframes glitch-anim-1 {
-  0% { clip-path: inset(20% 0 80% 0); }
-  20% { clip-path: inset(60% 0 10% 0); }
-  40% { clip-path: inset(40% 0 50% 0); }
-  60% { clip-path: inset(80% 0 5% 0); }
-  80% { clip-path: inset(10% 0 60% 0); }
-  100% { clip-path: inset(30% 0 30% 0); }
-}
-@keyframes glitch-anim-2 {
-  0% { clip-path: inset(10% 0 60% 0); }
-  20% { clip-path: inset(30% 0 20% 0); }
-  40% { clip-path: inset(70% 0 10% 0); }
-  60% { clip-path: inset(20% 0 50% 0); }
-  80% { clip-path: inset(50% 0 30% 0); }
-  100% { clip-path: inset(0% 0 80% 0); }
-}
-/* Dark Mode Overrides */
-.dark {
-  --bg: #000000;      
-  --text: #ffffff;      
-  --primary: #ffffff;   
-  --secondary: #1a1a1a;
-  --border: #333333;
-}
-
-body {
-  background-color: var(--bg);
-  color: var(--text);
+.Toastify__toast {
+  background-color: var(--color-cotton);
+  color: var(--color-ink);
+  border: 1px solid var(--color-rule-2);
+  border-radius: var(--radius-card);
   font-family: var(--font-body);
-  font-weight: 400;
-  font-size: 1rem;
-  cursor: none; /* Hide default cursor */
+  box-shadow: var(--cast-stock);
 }
-
-/* Ensure links/buttons don't show cursor either */
-a, button, input {
-  cursor: none;
-}
-
-/* Headings use Creepster */
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading);
-  letter-spacing: 0.1em;
-}
-
-/* UI Elements use Foldit */
-button, nav, a, input, .ui-text {
-  font-family: var(--font-ui);
-}
-
-/* Hide scrollbar but allow scrolling */
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
-}
-
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-html, body {
-  scroll-behavior: smooth;
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-  overflow-x: hidden;
-}
-html::-webkit-scrollbar,
-body::-webkit-scrollbar {
-  display: none;
-}
-

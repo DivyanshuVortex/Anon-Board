@@ -5,9 +5,7 @@ export default function useTop() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    setTimeout(() => {
-         window.scrollTo(0, 0);
-    }, 500);
+    window.scrollTo(0, 0);
   }, [pathname]);
 
   return null;

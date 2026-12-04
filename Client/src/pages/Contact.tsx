@@ -1,88 +1,113 @@
 import React from "react";
-import { motion } from "framer-motion";
-import type { Variants, Transition } from "framer-motion";
-import { FaLinkedin, FaGithub, FaXTwitter, FaEnvelope, FaPhone } from "react-icons/fa6";
+import { Phone, Mail, Github, Linkedin } from "lucide-react";
 import useTop from "../Hooks/useTop";
 
-const sectionVariants: Variants = {
-  hidden: { opacity: 0, y: 60 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: [0.42, 0, 0.58, 1],
-    } as Transition,
-  },
-};
-
-const iconVariants: Variants = {
-  hover: {
-    scale: 1.2,
-    boxShadow: "0px 0px 20px var(--primary)",
-    transition: { type: "spring", stiffness: 3500 } as Transition,
-  },
-};
-
-const ContactInfo: React.FC<{ icon: React.ReactNode; info: string }> = ({ icon, info }) => (
-  <div className="flex flex-col items-center space-y-2">
-    <div className="text-4xl text-[var(--primary)]">{icon}</div>
-    <span className="text-lg break-all text-center">{info}</span>
-  </div>
+const XMark: React.FC = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+  >
+    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+  </svg>
 );
 
-const SocialIcon: React.FC<{ href: string; icon: React.ReactNode }> = ({ href, icon }) => (
-  <motion.a
+const SocialIcon: React.FC<{ href: string; label: string; icon: React.ReactNode }> = ({
+  href,
+  label,
+  icon,
+}) => (
+  <a
     href={href}
     target="_blank"
     rel="noopener noreferrer"
-    className="text-4xl text-[var(--primary)]"
-    whileHover="hover"
-    variants={iconVariants}
+    aria-label={label}
+    className="btn btn--sm btn--quiet whitespace-nowrap"
   >
     {icon}
-  </motion.a>
+    <span>{label}</span>
+  </a>
 );
 
 const Contact: React.FC = () => {
   useTop();
 
+  const channels = [
+    {
+      label: "Email",
+      value: "divyanshuchandra9027@gmail.com",
+      href: "mailto:divyanshuchandra9027@gmail.com",
+      icon: Mail,
+    },
+    {
+      label: "Phone",
+      value: "+91 90278 32361",
+      href: "tel:+919027832361",
+      icon: Phone,
+    },
+  ];
+
   return (
-    <div className="bg-[var(--bg)] text-[var(--text)] min-h-screen flex items-center justify-center px-6">
-      <motion.div
-        className="max-w-4xl w-full"
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.1 }}
-        variants={sectionVariants}
-      >
-        <h1 className="text-4xl sm:text-5xl font-bold text-center mb-6 text-[var(--primary)]">
-          📬 Contact Me
-        </h1>
-
-        <p className="text-center text-lg sm:text-xl text-gray-400 mb-10">
-          I'm always happy to connect! Reach out via phone, email, or follow me on social media.
-        </p>
-
-        <div className="flex flex-col sm:flex-row justify-around items-center sm:items-start space-y-8 sm:space-y-0 sm:space-x-10 text-center">
-          <ContactInfo icon={<FaPhone />} info="+91 90278 32361" />
-          <ContactInfo icon={<FaEnvelope />} info="divyanshuchandra9027@gmail.com" />
-
-          <div className="flex flex-col items-center space-y-3">
-            <div className="flex items-center space-x-6">
-              <SocialIcon href="https://linkedin.com/in/divyanshu-chandra-66074926b" icon={<FaLinkedin />} />
-              <SocialIcon href="https://github.com/DivyanshuVortex" icon={<FaGithub />} />
-              <SocialIcon href="https://x.com/DivyanshuVortex" icon={<FaXTwitter />} />
-            </div>
-            <span className="text-lg font-semibold mb-2">Follow Me</span>
-          </div>
+    <section className="desk flex-1 py-16 lg:py-24">
+      <div className="container max-w-4xl space-y-10">
+        <div className="space-y-3">
+          <h1 className="font-display text-ink">Contact</h1>
+          <p className="lead text-ink-2">
+            Reach out for collaborations or feedback on AnonBoard.
+          </p>
         </div>
 
-        <p className="mt-12 text-center text-gray-500">
-          Whether it’s a project collaboration, a quick chat, or just to say hi, feel free to reach out!
-        </p>
-      </motion.div>
-    </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {channels.map((ch) => {
+            const Icon = ch.icon;
+            return (
+              <a
+                key={ch.label}
+                href={ch.href}
+                className="stock p-6 sm:p-8 flex flex-col gap-3 no-underline hover:bg-paper-2 transition-[background-color] duration-200"
+              >
+                <span className="inline-flex items-center gap-2 text-sm text-muted">
+                  <Icon size={16} className="text-paid" aria-hidden="true" />
+                  <span>{ch.label}</span>
+                </span>
+                <span className="font-display text-lg sm:text-xl font-semibold text-ink break-all">
+                  {ch.value}
+                </span>
+              </a>
+            );
+          })}
+        </div>
+
+        <div className="stock p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="font-display text-xl text-ink">Follow along</h2>
+            <p className="text-sm text-muted">
+              Find source code and updates across these profiles.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <SocialIcon
+              href="https://linkedin.com/in/divyanshu-chandra-66074926b"
+              label="LinkedIn"
+              icon={<Linkedin size={18} aria-hidden="true" />}
+            />
+            <SocialIcon
+              href="https://github.com/DivyanshuVortex"
+              label="GitHub"
+              icon={<Github size={18} aria-hidden="true" />}
+            />
+            <SocialIcon
+              href="https://x.com/DivyanshuVortex"
+              label="X"
+              icon={<XMark />}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 };
 

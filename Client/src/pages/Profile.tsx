@@ -1,31 +1,27 @@
-import React, { useContext, useEffect, useState} from "react";
-import { useNavigate } from "react-router-dom";
-import { UserAuthContext } from "../contexts/Usercontext";
-import {
-  FaFacebook,
-  FaTwitter,
-  FaLinkedin,
-  FaWhatsapp,
-  FaLink,
-} from "react-icons/fa";
+import React, { useContext, useEffect, useState } from "react";
+import { Link, useNavigate, type NavigateFunction } from "react-router-dom";
+import { UserAuthContext, type User } from "../contexts/Usercontext";
+import { Share2, Copy, Check, Eye, EyeOff, Plus, LogOut, ArrowUpRight } from "lucide-react";
+import Skeleton from "../components/Skeleton";
+import useTop from "../Hooks/useTop";
 
 const ShareButtons: React.FC<{ feedbackId: string }> = ({ feedbackId }) => {
   const [copied, setCopied] = useState(false);
   const [share, setShare] = useState(false);
   const feedbackUrl = `${window.location.origin}/feedback/${feedbackId}`;
 
-const sharing = () => {
-  setShare(true);
-  setTimeout(() => {
-    setShare(false);
-  }, 4000);
-};
+  const sharing = () => {
+    setShare((prev) => !prev);
+  };
 
-
-  const copyLink = () => {
-    navigator.clipboard.writeText(feedbackUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 3000);
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(feedbackUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      // Clipboard write denied or unavailable
+    }
   };
 
   const openShare = (platform: string) => {
@@ -52,172 +48,227 @@ const sharing = () => {
         )}`;
         break;
     }
-    if (url) window.open(url, "_blank");
+    if (url) window.open(url, "_blank", "noopener,noreferrer");
   };
 
   return (
-    <div className="text-center scale-75">
-      {!share && (
+    <div className="flex flex-col items-start md:items-end gap-2">
+      <div className="flex items-center gap-1.5">
         <button
-          className="text-sm text-gray-400 mb-1.5 hover:text-[var(--primary)] transition"
-          onClick={sharing}
+          type="button"
+          onClick={copyLink}
+          aria-label="Copy board link"
+          className="btn btn--sm btn--quiet"
         >
-          Share
+          {copied ? (
+            <>
+              <Check size={14} className="text-success" aria-hidden="true" />
+              <span>Copied</span>
+            </>
+          ) : (
+            <>
+              <Copy size={14} aria-hidden="true" />
+              <span>Copy</span>
+            </>
+          )}
         </button>
-      )}
+
+        <button
+          type="button"
+          onClick={sharing}
+          aria-expanded={share}
+          aria-label="Toggle share options"
+          className="btn btn--sm btn--quiet"
+        >
+          <Share2 size={14} aria-hidden="true" />
+          <span>Share</span>
+        </button>
+      </div>
+
       {share && (
-        <div className="flex justify-center text-2xl mb-1.5 gap-1">
+        <div className="flex flex-wrap gap-1.5">
           <button
+            type="button"
             onClick={() => openShare("facebook")}
-            className="p-2 hidden md:block hover:scale-150 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition text-gray-600 hover:text-blue-600"
+            className="px-2.5 py-1 text-xs rounded-input border border-rule bg-paper hover:bg-paper-2 text-ink-2"
           >
-            <FaFacebook />
+            Facebook
           </button>
           <button
+            type="button"
             onClick={() => openShare("twitter")}
-            className="p-2 hidden md:block hover:scale-150 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition text-gray-600 hover:text-sky-400"
+            className="px-2.5 py-1 text-xs rounded-input border border-rule bg-paper hover:bg-paper-2 text-ink-2"
           >
-            <FaTwitter />
+            X
           </button>
           <button
+            type="button"
             onClick={() => openShare("linkedin")}
-            className="p-2 hover:scale-150 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition text-gray-600 hover:text-blue-700"
+            className="px-2.5 py-1 text-xs rounded-input border border-rule bg-paper hover:bg-paper-2 text-ink-2"
           >
-            <FaLinkedin />
+            LinkedIn
           </button>
           <button
+            type="button"
             onClick={() => openShare("whatsapp")}
-            className="p-2 hover:scale-150 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition text-gray-600 hover:text-green-500"
+            className="px-2.5 py-1 text-xs rounded-input border border-rule bg-paper hover:bg-paper-2 text-ink-2"
           >
-            <FaWhatsapp />
-          </button>
-          <button
-            onClick={copyLink}
-            className="p-2 hover:scale-150 rounded-full hover:bg-gray-100 dark:hover:bg-white transition text-gray-600"
-          >
-            <FaLink />
+            WhatsApp
           </button>
         </div>
       )}
-      {copied && <p className="text-xs text-green-500 mt-1">Copied!</p>}
     </div>
   );
 };
-const truncateText = (text: string, maxLength: number) => {
-  if (!text) return "";
-  return text.length > maxLength ? text.slice(0, maxLength) + "…" : text;
-};
 
-const FeedbackList: React.FC<{ user: any; navigate: any }> = ({
+interface FeedbackItem {
+  id: string;
+  title?: string;
+  content?: string;
+  visible?: boolean;
+  _count?: {
+    responses?: number;
+  };
+}
+
+const FeedbackList: React.FC<{ user: User; navigate: NavigateFunction }> = ({
   user,
   navigate,
 }) => {
-  if (!Array.isArray(user?.feedback) || user.feedback.length === 0) {
-    return <p className="text-gray-500 mt-4">No feedback yet</p>;
+  const feedbackList = user.feedback as FeedbackItem[];
+  if (!Array.isArray(feedbackList) || feedbackList.length === 0) {
+    return (
+      <div className="rounded-card border border-rule bg-paper p-8 text-center space-y-3">
+        <h2 className="font-display text-xl text-ink">No boards created yet</h2>
+        <p className="text-sm text-muted mx-auto max-w-md">
+          Create your first feedback question to get a private link and collect candid responses.
+        </p>
+        <div className="pt-1">
+          <Link to="/feedback/create" className="btn btn--ink">
+            <Plus size={16} aria-hidden="true" />
+            <span>Create first board</span>
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (
     <>
       {/* Desktop Table */}
-      <div className="hidden w-full md:grid grid-cols-6 border rounded-lg overflow-hidden mt-4 shadow-sm">
-        {["S.No", "Title", "Responses", "Visibility", "Share", "Dashboard"].map(
-          (heading) => (
-            <div
-              key={heading}
-              className="bg-[var(--primary)] text-white font-semibold px-4 py-2 border-r text-center"
-            >
-              {heading}
-            </div>
-          )
-        )}
+      <div className="hidden md:block overflow-x-auto rounded-card border border-rule bg-paper">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="border-b border-rule bg-paper-2 text-sm text-ink-2">
+              <th className="py-3 px-4 font-medium w-14">#</th>
+              <th className="py-3 px-4 font-medium">Question</th>
+              <th className="py-3 px-4 font-medium w-28 text-right">Replies</th>
+              <th className="py-3 px-4 font-medium w-32">Author</th>
+              <th className="py-3 px-4 font-medium text-right">Share</th>
+              <th className="py-3 px-4 font-medium w-32 text-right">Dashboard</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-rule text-sm">
+            {feedbackList.map((f: FeedbackItem, i: number) => (
+              <tr key={f.id || i} className="hover:bg-paper-2/60 transition-[background-color] duration-150">
+                <td className="py-3.5 px-4 fig text-muted">{i + 1}</td>
+                <td
+                  className="py-3.5 px-4 font-medium text-ink max-w-xs truncate"
+                  title={f.title || f.content}
+                >
+                  {f.title || f.content}
+                </td>
+                <td className="py-3.5 px-4 fig text-right font-medium text-ink">
+                  {f._count?.responses ?? 0}
+                </td>
+                <td className="py-3.5 px-4">
+                  <span className="inline-flex items-center gap-1.5 text-xs text-ink-2">
+                    {f.visible ? (
+                      <>
+                        <Eye size={14} className="text-paid" aria-hidden="true" />
+                        <span>Visible</span>
+                      </>
+                    ) : (
+                      <>
+                        <EyeOff size={14} className="text-muted" aria-hidden="true" />
+                        <span>Hidden</span>
+                      </>
+                    )}
+                  </span>
+                </td>
+                <td className="py-3.5 px-4">
+                  <ShareButtons feedbackId={f.id} />
+                </td>
+                <td className="py-3.5 px-4 text-right">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate(`/dashboard/${f.id}`, {
+                        state: { responseCount: f._count?.responses ?? 0 },
+                      })
+                    }
+                    className="btn btn--sm btn--card"
+                  >
+                    <span>Open</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-        {user.feedback.map((f: any, i: number) => (
-          <React.Fragment key={f.id || i}>
-            <div className="px-4 py-2 border-t text-center">{i + 1}</div>
-            <div
-              className="px-4 py-2 border-t truncate text-center"
-              title={f.title || f.content}
-            >
-              {f.title || f.content}
+      {/* Mobile Cards */}
+      <div className="grid grid-cols-1 gap-4 md:hidden">
+        {feedbackList.map((f: FeedbackItem, i: number) => (
+          <article
+            key={f.id || i}
+            className="rounded-card border border-rule bg-paper p-5 space-y-4"
+          >
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted">
+                <span className="fig">Board {i + 1}</span>
+                <span className="inline-flex items-center gap-1 text-ink-2">
+                  {f.visible ? (
+                    <>
+                      <Eye size={13} className="text-paid" aria-hidden="true" />
+                      <span>Author visible</span>
+                    </>
+                  ) : (
+                    <>
+                      <EyeOff size={13} className="text-muted" aria-hidden="true" />
+                      <span>Author hidden</span>
+                    </>
+                  )}
+                </span>
+              </div>
+              <p className="font-medium text-ink break-words">
+                {f.title || f.content}
+              </p>
+              <p className="text-xs text-muted">
+                Replies: <span className="fig font-medium text-ink">{f._count?.responses ?? 0}</span>
+              </p>
             </div>
-            <div className="px-4 py-2 border-t text-center">
-              {f._count?.responses ?? 0}
-            </div>
-            <div
-              className="px-4 py-2 border-t text-center text-xl cursor-pointer"
-              title={
-                f.visible
-                  ? "Username is visible to everyone"
-                  : "Username is hidden"
-              }
-            >
-              {f.visible ? "👁️" : "🙈"}
-            </div>
-            <div className="px-4 py-2 border-t text-center">
+
+            <div className="pt-3 border-t border-rule flex flex-col gap-3">
               <ShareButtons feedbackId={f.id} />
-            </div>
-            <div className="px-4 py-2 border-t text-center">
               <button
+                type="button"
                 onClick={() =>
                   navigate(`/dashboard/${f.id}`, {
                     state: { responseCount: f._count?.responses ?? 0 },
                   })
                 }
-                className="text-blue-500 hover:underline"
+                className="btn btn--sm btn--ink w-full"
               >
-                Go
+                <span>Open dashboard</span>
+                <ArrowUpRight size={14} aria-hidden="true" />
               </button>
             </div>
-          </React.Fragment>
+          </article>
         ))}
       </div>
-
-      {/* Mobile Cards */}
-      <div className="block md:hidden space-y-4 mt-4">
-  {user.feedback.map((f: any, i: number) => (
-    <div
-      key={f.id || i}
-      className="p-4 border rounded-xl bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition flex flex-col"
-    >
-      {/* Title Section */}
-      <p className="font-semibold text-[var(--text)] text-lg break-words">
-        {truncateText(f.title || f.content, 30)}
-      </p>
-
-      {/* Visibility */}
-      <div
-        className={`text-sm px-2 py-1 mt-2 w-max rounded-full ${
-          f.visible
-            ? "bg-green-100 text-green-700 dark:bg-green-700 dark:text-green-100"
-            : "bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-200"
-        }`}
-      >
-        Username: {f.visible ? "👁️ Visible" : "🙈 Hidden"}
-      </div>
-
-      {/* Meta Info */}
-      <p className="text-sm text-gray-500 mt-2">
-        Responses: {f._count?.responses ?? 0}
-      </p>
-
-      {/* Actions */}
-      <div className="flex justify-between items-center mt-3">
-        <button
-          onClick={() =>
-            navigate(`/dashboard/${f.id}`, {
-              state: { responseCount: f._count?.responses ?? 0 },
-            })
-          }
-          className="text-blue-500 hover:underline font-medium"
-        >
-          Dashboard
-        </button>
-        <ShareButtons feedbackId={f.id} />
-      </div>
-    </div>
-  ))}
-</div>
-
     </>
   );
 };
@@ -227,6 +278,8 @@ const Profile: React.FC = () => {
     useContext(UserAuthContext);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
+
+  useTop();
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -248,7 +301,12 @@ const Profile: React.FC = () => {
             },
           }
         );
-        if (!res.ok) throw new Error("Failed to fetch user profile");
+        if (!res.ok) {
+          if (res.status === 401) {
+            localStorage.removeItem("token");
+          }
+          throw new Error("Failed to fetch user profile");
+        }
         const data = await res.json();
         setUser(data.user);
         setIsLoggedIn(true);
@@ -278,63 +336,100 @@ const Profile: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-[var(--bg)]">
-        <div className="animate-pulse text-lg font-medium text-[var(--text)]">
-          Loading profile...
+      <section className="desk flex-1 py-12">
+        <div className="container max-w-5xl">
+          <div className="stock p-6 sm:p-8 space-y-6">
+            <div className="flex items-center gap-4">
+              <Skeleton className="w-16 h-16 rounded-full" />
+              <div className="space-y-2 flex-1">
+                <Skeleton className="h-6 w-48" />
+                <Skeleton className="h-4 w-64" />
+              </div>
+            </div>
+            <Skeleton className="h-48 w-full" />
+          </div>
         </div>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)] p-4 flex justify-center">
-      <div className="w-full max-w-3xl bg-white dark:bg-[var(--bg)] rounded-xl shadow-lg p-6 border border-gray-200 dark:border-gray-700">
+    <section className="desk flex-1 py-12">
+      <div className="container max-w-5xl">
         {isLoggedIn && user ? (
-          <>
-            <div className="flex flex-col items-center text-center mb-6">
-              <img
-                src={avatarUrl}
-                alt="Profile"
-                className="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-[var(--primary)] shadow-md"
-              />
-              <h1 className="text-2xl md:text-3xl font-semibold text-[var(--primary)] mt-3">
-                {user.username}
-              </h1>
-              <p className="text-gray-500 dark:text-gray-300">{user.email}</p>
+          <div className="stock p-6 sm:p-8 space-y-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-rule">
+              <div className="flex items-center gap-4 min-w-0">
+                <img
+                  src={avatarUrl}
+                  alt={user.username}
+                  className="w-16 h-16 sm:w-20 sm:h-20 rounded-full border border-rule-2 bg-paper-2 shrink-0"
+                />
+                <div className="min-w-0 space-y-1">
+                  <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink truncate">
+                    {user.username}
+                  </h1>
+                  <p className="text-sm text-muted truncate">{user.email}</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link to="/feedback/create" className="btn btn--sm btn--ink">
+                  <Plus size={16} aria-hidden="true" />
+                  <span>New board</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="btn btn--sm btn--quiet"
+                >
+                  <LogOut size={15} aria-hidden="true" />
+                  <span>Log out</span>
+                </button>
+              </div>
             </div>
 
-            <FeedbackList user={user} navigate={navigate} />
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <h2 className="font-display text-xl text-ink">
+                  Your boards
+                </h2>
+                <span className="fig text-sm text-muted">
+                  {Array.isArray(user?.feedback) ? user.feedback.length : 0} total
+                </span>
+              </div>
 
-            <button
-              onClick={handleLogout}
-              className="mt-6 w-full px-6 py-2 rounded-lg font-semibold border-2 border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--special)] transition"
-            >
-              Logout
-            </button>
-          </>
+              <FeedbackList user={user} navigate={navigate} />
+            </div>
+          </div>
         ) : (
-          <div className="text-center">
-            <h2 className="text-2xl font-semibold mb-6">
-              You're not logged in
-            </h2>
-            <div className="flex flex-col md:flex-row gap-4 justify-center">
+          <div className="stock max-w-md mx-auto p-8 text-center space-y-5">
+            <h1 className="font-display text-2xl font-semibold text-ink">
+              You’re not logged in
+            </h1>
+            <p className="text-sm text-muted">
+              Sign in or create an account to manage your anonymous feedback boards.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-1">
               <button
+                type="button"
                 onClick={() => navigate("/signin")}
-                className="px-6 py-2 rounded-lg font-semibold border-2 border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--special)] transition"
+                className="btn btn--ink flex-1"
               >
-                Sign In
+                Sign in
               </button>
               <button
+                type="button"
                 onClick={() => navigate("/signup")}
-                className="px-6 py-2 rounded-lg font-semibold border-2 border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--special)] transition"
+                className="btn btn--quiet flex-1"
               >
-                Sign Up
+                Sign up
               </button>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 };
 

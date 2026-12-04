@@ -1,9 +1,15 @@
 # Node dependencies
+node_modules/
 server/node_modules/
+Client/node_modules/
 client/node_modules/
+
+# Hallmark local audit artifacts
+.hallmark/
 
 # Environment files
 server/.env
+Client/.env
 client/.env
 
 # Logs
@@ -11,8 +17,10 @@ client/.env
 
 # Build output
 server/dist/
+Client/dist/
 client/dist/
 server/build/
+Client/build/
 client/build/
 
 

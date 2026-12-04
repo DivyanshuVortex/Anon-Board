@@ -1,24 +1,23 @@
-import { useState } from "react";
+import React, { useContext, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import useTop from "../Hooks/useTop";
-import {
-  FaFacebook,
-  FaTwitter,
-  FaLinkedin,
-  FaWhatsapp,
-  FaLink,
-} from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { UserAuthContext } from "../contexts/Usercontext";
+import { Copy, Check, Eye, EyeOff, ArrowUpRight, AlertCircle } from "lucide-react";
 
-const Create = () => {
+const Create: React.FC = () => {
   const [question, setQuestion] = useState("");
   const [feedbackId, setFeedbackId] = useState("");
   const [showUser, setShowUser] = useState(true);
   const [link, setLink] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const navigate = useNavigate();
+  const { isLoggedIn, setIsLoggedIn } = useContext(UserAuthContext);
 
   useTop();
+
+  const hasToken = isLoggedIn || Boolean(localStorage.getItem("token"));
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -28,8 +27,9 @@ const Create = () => {
       return;
     }
     setError("");
+    setSubmitting(true);
 
-    const data = { content: question, type: "text", visible : showUser };
+    const data = { content: question.trim(), type: "text", visible: showUser };
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/create`, {
         method: "POST",
@@ -40,114 +40,209 @@ const Create = () => {
         body: JSON.stringify(data),
       });
 
-      if (!response.ok) throw new Error("Failed to create feedback");
+      if (!response.ok) {
+        if (response.status === 401) {
+          localStorage.removeItem("token");
+          setIsLoggedIn(false);
+          throw new Error("Please sign in to create a feedback board.");
+        }
+        throw new Error("Failed to create feedback");
+      }
 
       const result = await response.json();
       setFeedbackId(result.id);
       setLink(true);
     } catch (err) {
       console.error("Error:", err);
-      setError("Something went wrong. Please try again.");
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const feedbackUrl = `${window.location.origin}/feedback/${feedbackId}`;
 
-  return (
-    <div className="min-h-screen w-screen bg-[var(--bg)] text-[var(--text)] p-6 sm:p-10">
-      <div className="max-w-2xl mx-auto">
-        {/* Title */}
-        <h1 className="text-3xl sm:text-4xl font-bold mb-6 text-center">
-          {link ? "Your Feedback Link" : "Create a Feedback Question"}
-        </h1>
+  const resetForm = () => {
+    setQuestion("");
+    setFeedbackId("");
+    setLink(false);
+    setCopied(false);
+    setError("");
+  };
 
-        {/* Form (only visible before creation) */}
-        {!link && (
-          <form
-            onSubmit={handleSubmit}
-            className="bg-[var(--card-bg)] p-8 rounded-2xl shadow-lg space-y-6"
-          >
-            <div>
-              <label className="block font-medium mb-2 text-lg">
-                Your Question
-              </label>
-              <input
-                type="text"
+  return (
+    <section className="desk flex-1 py-12 lg:py-16">
+      <div className="container max-w-2xl space-y-6">
+        <div className="space-y-2">
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink">
+            {link ? "Your board is ready" : "Create a feedback board"}
+          </h1>
+          <p className="text-ink-2">
+            {link
+              ? "Share this link anywhere. Anyone who opens it can submit an anonymous answer."
+              : "Write one prompt and decide whether respondents see your username."}
+          </p>
+        </div>
+
+        {!hasToken && !link && (
+          <div className="stock p-8 space-y-4">
+            <h2 className="font-display text-xl font-semibold text-ink">
+              Sign in required to create a board
+            </h2>
+            <p className="text-sm text-ink-2">
+              Only board creators need an account so incoming responses stay tied to your dashboard.
+            </p>
+            <div className="flex flex-wrap gap-3 pt-1">
+              <Link to="/signin" className="btn btn--ink">
+                Sign in
+              </Link>
+              <Link to="/signup" className="btn btn--quiet">
+                Create account
+              </Link>
+            </div>
+          </div>
+        )}
+
+        {hasToken && !link && (
+          <form onSubmit={handleSubmit} className="stock p-6 sm:p-8 space-y-6">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="question-input" className="block text-sm font-medium text-ink-2">
+                  Your question
+                </label>
+                <span className="fig text-xs text-muted">{question.length} chars</span>
+              </div>
+              <textarea
+                id="question-input"
+                rows={4}
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
-                placeholder="Enter your feedback question..."
-                className="w-full p-3 rounded-lg border border-gray-300 bg-[var(--input-bg)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+                placeholder="What is one thing we could improve this month?"
                 required
+                disabled={submitting}
+                aria-required="true"
+                className="field resize-y min-h-28"
               />
+            </div>
+
+            <div className="groove p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium text-ink">
+                  {showUser ? "Author username visible" : "Author username hidden"}
+                </p>
+                <p className="text-xs text-muted">
+                  {showUser
+                    ? "Respondents see your username above the question."
+                    : "Respondents see Anonymous instead of your username."}
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowUser((prev) => !prev)}
-                className=" text-white rounded-lg font-semibold hover:bg-blue-600 active:scale-95 transition mt-5 border border-white p-1 px-2"
+                aria-pressed={!showUser}
+                className="btn btn--sm btn--card shrink-0 whitespace-nowrap"
               >
-                {showUser ? "Hide User" : "Show User"}
+                {showUser ? (
+                  <>
+                    <EyeOff size={16} aria-hidden="true" />
+                    <span>Hide name</span>
+                  </>
+                ) : (
+                  <>
+                    <Eye size={16} aria-hidden="true" />
+                    <span>Show name</span>
+                  </>
+                )}
               </button>
-              {showUser && (
-                <div className="mt-2 text-sm text-gray-500">
-                  *** If you want to Hide Your Name then just click on the Hide-User
-                </div>
-              )}
             </div>
 
             {error && (
-              <div className="text-red-500 text-sm font-medium">{error}</div>
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-input border border-error/40 bg-paper p-3 text-sm text-error"
+              >
+                <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
             )}
 
-            <div className="text-center">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-rule">
+              <Link to="/profile" className="btn btn--quiet">
+                Cancel
+              </Link>
               <button
                 type="submit"
-                className="px-6 py-3 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 active:scale-95 transition"
+                disabled={submitting}
+                aria-busy={submitting}
+                className="btn btn--ink"
               >
-                Generate Unique Link
+                {submitting ? "Generating link…" : "Generate unique link"}
               </button>
             </div>
           </form>
         )}
 
-        {/* Link + Share + Home Button (only after creation) */}
         {link && (
-          <div className="bg-[var(--card-bg)] p-6 rounded-2xl shadow-lg">
-            {/* Link & Copy */}
-            <div className="flex items-center justify-center gap-2 mb-6">
-              <input
-                type="text"
-                value={feedbackUrl}
-                readOnly
-                className="bg-[var(--input-bg)] text-[var(--text)] px-3 py-2 rounded-lg border border-gray-300 w-full sm:w-80"
-              />
-              <button
-                onClick={() => {
-                  navigator.clipboard.writeText(feedbackUrl);
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 3000);
-                }}
-                className={`px-4 py-2 rounded-lg font-medium text-white transition ${
-                  copied
-                    ? "bg-green-500"
-                    : "bg-blue-500 hover:bg-blue-600 active:scale-95"
-                }`}
-              >
-                {copied ? "Copied!" : "Copy"}
-              </button>
+          <div className="stock reveal-card p-6 sm:p-8 space-y-6">
+            <div className="space-y-1.5 border-b border-rule pb-4">
+              <span className="text-xs text-muted block">Prompt</span>
+              <p className="font-display text-xl font-semibold text-ink break-words">
+                {question}
+              </p>
             </div>
 
-            {/* Social Share */}
-            <div className="text-center">
-              <p className="text-sm text-gray-400 mb-3">Share on</p>
-              <div className="flex justify-center gap-4 text-xl mb-6">
+            <div className="space-y-2">
+              <label htmlFor="generated-url" className="block text-sm font-medium text-ink-2">
+                Shareable board link
+              </label>
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <input
+                  id="generated-url"
+                  type="text"
+                  value={feedbackUrl}
+                  readOnly
+                  className="field fig text-sm flex-1"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(feedbackUrl);
+                      setCopied(true);
+                      setTimeout(() => setCopied(false), 3000);
+                    } catch {
+                      // Clipboard write denied or unavailable
+                    }
+                  }}
+                  className="btn btn--ink shrink-0"
+                >
+                  {copied ? (
+                    <>
+                      <Check size={16} aria-hidden="true" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={16} aria-hidden="true" />
+                      <span>Copy link</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <p className="text-sm font-medium text-ink-2">Share directly</p>
+              <div className="flex flex-wrap gap-2">
                 <a
                   href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
                     feedbackUrl
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-blue-500 transition"
+                  className="btn btn--sm btn--quiet"
                 >
-                  <FaFacebook />
+                  Facebook
                 </a>
                 <a
                   href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(
@@ -155,9 +250,9 @@ const Create = () => {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-sky-400 transition"
+                  className="btn btn--sm btn--quiet"
                 >
-                  <FaTwitter />
+                  X
                 </a>
                 <a
                   href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(
@@ -165,9 +260,9 @@ const Create = () => {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-blue-700 transition"
+                  className="btn btn--sm btn--quiet"
                 >
-                  <FaLinkedin />
+                  LinkedIn
                 </a>
                 <a
                   href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
@@ -175,34 +270,40 @@ const Create = () => {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-green-500 transition"
+                  className="btn btn--sm btn--quiet"
                 >
-                  <FaWhatsapp />
+                  WhatsApp
                 </a>
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-rule flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-2">
                 <button
-                  onClick={() => {
-                    navigator.clipboard.writeText(feedbackUrl);
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 3000);
-                  }}
-                  className="hover:text-gray-400 transition"
+                  type="button"
+                  onClick={resetForm}
+                  className="btn btn--sm btn--quiet"
                 >
-                  <FaLink />
+                  Create another
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/")}
+                  className="btn btn--sm btn--quiet"
+                >
+                  Go to home
                 </button>
               </div>
 
-              {/* Go to Home Button */}
-              <button
-                onClick={() => navigate("/")}
-                className="px-6 py-3 bg-purple-500 text-white rounded-lg font-semibold hover:bg-purple-600 active:scale-95 transition"
-              >
-                Go to Home
-              </button>
+              <Link to={`/dashboard/${feedbackId}`} className="btn btn--sm btn--card">
+                <span>Open dashboard</span>
+                <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
             </div>
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 };
 

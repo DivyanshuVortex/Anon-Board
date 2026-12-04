@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
+import { CheckCircle2, AlertCircle, Lock, ArrowLeft } from "lucide-react";
+import Skeleton from "../components/Skeleton";
+import useTop from "../Hooks/useTop";
 
-const Answer = () => {
+const Answer: React.FC = () => {
   const [questionData, setQuestionData] = useState({
     question: "",
     username: "",
@@ -10,25 +13,34 @@ const Answer = () => {
   const [answer, setAnswer] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [fetchError, setFetchError] = useState("");
+  const [submitError, setSubmitError] = useState("");
   const [countdown, setCountdown] = useState(10);
+  const [autoRedirect, setAutoRedirect] = useState(true);
   const { feedbackId } = useParams();
   const navigate = useNavigate();
 
+  useTop();
+
   useEffect(() => {
     const fetchQuestion = async () => {
+      setLoading(true);
+      setFetchError("");
       try {
+        const token = localStorage.getItem("token");
         const resp = await fetch(
           `${import.meta.env.VITE_API_URL}/api/auth/feedback/${feedbackId}`,
           {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("token")}`,
-            },
+            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
           }
         );
-        if (!resp.ok) throw new Error("Failed to fetch question");
+        if (!resp.ok) {
+          throw new Error(resp.status === 404 ? "This feedback board could not be found." : "Failed to load this feedback board.");
+        }
 
         const data = await resp.json();
-        if(!data.visible) {
+        if (!data.visible) {
           setQuestionData({
             question: data.content,
             username: "Anonymous",
@@ -43,6 +55,9 @@ const Answer = () => {
         }
       } catch (error) {
         console.error("Error fetching question:", error);
+        setFetchError(
+          error instanceof Error ? error.message : "Could not load this board."
+        );
       } finally {
         setLoading(false);
       }
@@ -51,18 +66,38 @@ const Answer = () => {
     fetchQuestion();
   }, [feedbackId]);
 
+  useEffect(() => {
+    if (!submitted || !autoRedirect) return;
+    const interval = setInterval(() => {
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          navigate("/");
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [submitted, autoRedirect, navigate]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!answer.trim()) return;
+    setSubmitError("");
+    setSubmitting(true);
+
     try {
+      const token = localStorage.getItem("token");
       const resp = await fetch(
         `${import.meta.env.VITE_API_URL}/api/auth/feedback/${feedbackId}`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
-          body: JSON.stringify({ answer }),
+          body: JSON.stringify({ answer: answer.trim() }),
         }
       );
 
@@ -70,100 +105,184 @@ const Answer = () => {
 
       setSubmitted(true);
       setAnswer("");
-
-      // Start countdown
-      let timer = 10;
-      setCountdown(timer);
-      const interval = setInterval(() => {
-        timer -= 1;
-        setCountdown(timer);
-        if (timer === 0) {
-          clearInterval(interval);
-          navigate("/"); // Redirect to home
-        }
-      }, 1000);
+      setCountdown(10);
+      setAutoRedirect(true);
     } catch (error) {
       console.error("Error submitting answer:", error);
+      setSubmitError("Could not send your reply. Please try again.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-[var(--text)] gap-4 bg-[var(--bg)]">
-        <div className="w-10 h-10 border-4 border-[var(--text)] border-t-transparent rounded-full animate-spin" />
-        <p className="text-lg font-medium">Loading question...</p>
-      </div>
+      <section className="desk flex-1 py-12 lg:py-16">
+        <div className="container max-w-2xl">
+          <div className="stock p-6 sm:p-8 space-y-5">
+            <Skeleton className="h-6 w-40" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-32 w-full" />
+            <Skeleton className="h-12 w-40" />
+          </div>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div className="min-h-screen w-screen bg-[var(--bg)] text-[var(--text)] p-6 sm:p-10">
-      <div className="max-w-2xl mx-auto bg-[color:var(--bg)] border border-gray-300 rounded-2xl shadow-lg p-6">
-        <h1 className="text-2xl font-bold mb-6 text-center">Answer the Question</h1>
+    <section className="desk flex-1 py-12 lg:py-16">
+      <div className="container max-w-2xl space-y-6">
+        <div className="flex items-center justify-between gap-4">
+          <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink no-underline">
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>Home</span>
+          </Link>
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+            <Lock size={14} aria-hidden="true" />
+            <span>Anonymous reply</span>
+          </span>
+        </div>
 
-        {questionData.question ? (
-          <>
-            {/* User Info */}
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-12 h-12 rounded-full bg-[#3b82f6] flex items-center justify-center text-white font-bold text-lg">
-                {questionData.username.charAt(0).toUpperCase()}
-              </div>
-              <div>
-                <span className="font-medium">{questionData.username}</span>
-                <div className="text-xs text-gray-400">
-                  {questionData.createdAt &&
-                    new Date(questionData.createdAt).toLocaleString("en-IN", {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}
+        <div className="stock p-6 sm:p-8 space-y-6">
+          {questionData.question ? (
+            <>
+              <div className="flex items-center gap-3.5 pb-5 border-b border-rule">
+                <div className="w-11 h-11 rounded-card bg-board text-board-type flex items-center justify-center font-display font-semibold text-lg shrink-0">
+                  {questionData.username.charAt(0).toUpperCase()}
+                </div>
+                <div className="min-w-0">
+                  <span className="font-medium text-ink block truncate">
+                    {questionData.username}
+                  </span>
+                  {questionData.createdAt && !Number.isNaN(Date.parse(questionData.createdAt)) && (
+                    <time
+                      dateTime={questionData.createdAt}
+                      className="text-xs text-muted block"
+                    >
+                      {new Date(questionData.createdAt).toLocaleString(undefined, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
+                    </time>
+                  )}
                 </div>
               </div>
+
+              <div className="border-l-2 border-paid pl-4 py-1">
+                <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink">
+                  {questionData.question}
+                </h1>
+              </div>
+
+              {!submitted ? (
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="answer-textarea" className="block text-sm font-medium text-ink-2">
+                        Your reply
+                      </label>
+                      <span className="fig text-xs text-muted">{answer.length} chars</span>
+                    </div>
+                    <textarea
+                      id="answer-textarea"
+                      value={answer}
+                      onChange={(e) => setAnswer(e.target.value)}
+                      placeholder="Write your honest response…"
+                      className="field resize-y min-h-36"
+                      rows={5}
+                      required
+                      disabled={submitting}
+                      aria-required="true"
+                    />
+                  </div>
+
+                  {submitError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2.5 rounded-input border border-error/40 bg-paper p-3 text-sm text-error"
+                    >
+                      <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+                      <span>{submitError}</span>
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    aria-busy={submitting}
+                    className="btn btn--ink w-full"
+                  >
+                    {submitting ? "Sending reply…" : "Submit anonymous answer"}
+                  </button>
+                </form>
+              ) : (
+                <div className="rounded-card border border-rule bg-paper p-6 space-y-4">
+                  <div className="flex items-center gap-2.5 text-success font-medium">
+                    <CheckCircle2 size={20} aria-hidden="true" />
+                    <span>Your anonymous reply has been recorded.</span>
+                  </div>
+
+                  {autoRedirect ? (
+                    <p className="text-sm text-muted">
+                      Returning home in <span className="fig font-medium text-ink">{countdown}</span> seconds.
+                    </p>
+                  ) : (
+                    <p className="text-sm text-muted">Auto-redirect paused.</p>
+                  )}
+
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => navigate("/")}
+                      className="btn btn--ink"
+                    >
+                      Go to home
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAutoRedirect(false);
+                        setSubmitted(false);
+                      }}
+                      className="btn btn--quiet"
+                    >
+                      Send another reply
+                    </button>
+                    {autoRedirect && (
+                      <button
+                        type="button"
+                        onClick={() => setAutoRedirect(false)}
+                        className="btn btn--quiet"
+                      >
+                        Stay here
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="py-6 space-y-4">
+              <div className="flex items-center gap-2.5 text-error font-medium">
+                <AlertCircle size={20} aria-hidden="true" />
+                <span>{fetchError || "No question found for this board ID."}</span>
+              </div>
+              <p className="text-sm text-muted">
+                Check the link you received or return home to open another board.
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate("/")}
+                className="btn btn--ink"
+              >
+                Go to home
+              </button>
             </div>
-
-            {/* Question */}
-            <p className="text-lg font-medium mb-6 border-l-4 border-[#3b82f6] pl-4">
-              {questionData.question}
-            </p>
-
-            {!submitted ? (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <textarea
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                  placeholder="Type your answer here..."
-                  className="w-full p-4 rounded-lg border border-gray-300 focus:ring-2 focus:ring-[#3b82f6] focus:border-[#3b82f6] bg-[var(--bg)] text-[var(--text)] resize-none"
-                  rows={5}
-                  required
-                />
-                <button
-                  type="submit"
-                  className="px-6 py-3 bg-[#4ade80] text-white font-medium rounded-lg hover:bg-[#22c55e] transition w-full"
-                >
-                  Submit Answer
-                </button>
-              </form>
-            ) : (
-              <div className="text-center space-y-3">
-                <div className="text-[#22c55e] text-lg font-semibold">
-                  ✅ Thanks for your answer!
-                </div>
-                <p className="text-gray-400">
-                  Redirecting to home in <span className="font-bold">{countdown}</span> seconds...
-                </p>
-                <button
-                  onClick={() => navigate("/")}
-                  className="px-6 py-3 bg-[#3b82f6] text-white rounded-lg hover:bg-[#2563eb] transition"
-                >
-                  Go to Home Now
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <p className="text-center">No question found.</p>
-        )}
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

@@ -1,93 +1,108 @@
 import React from "react";
-import { motion } from "framer-motion";
-
-const fadeInVariants = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.5 } },
-};
+import { Link } from "react-router-dom";
+import { PenLine, Link2, ShieldCheck, MessageSquare, Users, Lock } from "lucide-react";
+import useTop from "../Hooks/useTop";
 
 const About: React.FC = () => {
+  useTop();
+
+  const benefits = [
+    {
+      icon: Lock,
+      title: "Anonymity for respondents",
+      detail: "No account or personal details required to answer a board.",
+    },
+    {
+      icon: ShieldCheck,
+      title: "Private board management",
+      detail: "Only the creator can open the board dashboard and delete responses.",
+    },
+    {
+      icon: Link2,
+      title: "Shareable in seconds",
+      detail: "Every question generates a short, unique URL you can send anywhere.",
+    },
+    {
+      icon: Users,
+      title: "Practical across groups",
+      detail: "Works for team retrospectives, student reviews, and community check-ins.",
+    },
+  ];
+
   return (
-    <div className="bg-[var(--bg)] text-[var(--text)] min-h-[400vh]">
-      {/* SECTION 1: Intro */}
-      <motion.section
-        className="h-screen flex flex-col justify-center items-center text-center px-6"
-        variants={fadeInVariants}
-        initial="visible"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.5 }}
-      >
-        <motion.h1
-          className="text-5xl sm:text-6xl font-extrabold text-[var(--primary)] mb-6"
-          variants={fadeInVariants}
-        >
-          👋 Welcome to AnonBoard
-        </motion.h1>
-        <motion.p
-          className="max-w-3xl text-lg sm:text-xl leading-relaxed"
-          variants={fadeInVariants}
-        >
-          AnonBoard empowers you to share anonymous feedback effortlessly. No login,
-          no personal details — just pure, honest communication.
-        </motion.p>
-      </motion.section>
+    <div className="bg-paper text-ink">
+      <section className="desk border-b border-rule py-16 lg:py-24">
+        <div className="container max-w-4xl space-y-5">
+          <h1 className="font-display text-ink">About AnonBoard</h1>
+          <p className="lead text-ink-2">
+            Collect anonymous feedback through one private link, with no respondent login.
+          </p>
+        </div>
+      </section>
 
-      {/* SECTION 2: How to Create */}
-      <motion.section
-        className="h-screen flex flex-col justify-center items-center text-center px-6"
-        variants={fadeInVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.5 }}
-      >
-        <motion.h2 className="text-4xl sm:text-5xl font-bold text-[var(--primary)] mb-4" variants={fadeInVariants}>
-          ✍️ Create Question Instantly
-        </motion.h2>
-        <motion.p className="max-w-2xl text-lg sm:text-xl leading-relaxed" variants={fadeInVariants}>
-          Click “Create Question”, type your thoughts, and submit. An anonymous ID is
-          generated for you — ever. It's secure, fast, and judgment-free.
-        </motion.p>
-      </motion.section>
+      <section className="py-16 lg:py-24 border-b border-rule">
+        <div className="container grid grid-cols-1 md:grid-cols-2 gap-8">
+          <article className="stock p-8 space-y-4">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-input border border-rule text-paid">
+              <PenLine size={20} aria-hidden="true" />
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl text-ink">
+              Create a question instantly
+            </h2>
+            <p className="text-ink-2 leading-relaxed">
+              Open the creator, write your prompt, and choose whether your username is visible or hidden. Submit to generate a unique board ID that is ready to share right away.
+            </p>
+          </article>
 
-      {/* SECTION 3: How It Works */}
-      <motion.section
-        className="h-screen flex flex-col justify-center items-center text-center px-6"
-        variants={fadeInVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.5 }}
-      >
-        <motion.h2 className="text-4xl sm:text-5xl font-bold text-[var(--primary)] mb-4" variants={fadeInVariants}>
-          🔄 How It Works
-        </motion.h2>
-        <motion.p className="max-w-2xl text-lg sm:text-xl leading-relaxed" variants={fadeInVariants}>
-          Questions get stored anonymously and can be accessed by the receiver via a unique
-          URL. Perfect for team retros, student reviews, or community feedback—no exposure,
-          just insights.
-        </motion.p>
-      </motion.section>
+          <article className="stock p-8 space-y-4">
+            <span className="inline-flex items-center justify-center w-10 h-10 rounded-input border border-rule text-paid">
+              <MessageSquare size={20} aria-hidden="true" />
+            </span>
+            <h2 className="font-display text-2xl sm:text-3xl text-ink">
+              How it works
+            </h2>
+            <p className="text-ink-2 leading-relaxed">
+              Answers are stored against your board without tying them to a respondent identity. Review incoming replies from your dashboard at any time, suited for team retros, student reviews, or community feedback.
+            </p>
+          </article>
+        </div>
+      </section>
 
-      {/* SECTION 4: Benefits */}
-      <motion.section
-        className="h-screen flex flex-col justify-center items-center text-center px-6"
-        variants={fadeInVariants}
-        initial="hidden"
-        whileInView="visible"
-        viewport={{ once: true, amount: 0.5 }}
-      >
-        <motion.h2 className="text-4xl sm:text-5xl font-bold text-[var(--primary)] mb-6" variants={fadeInVariants}>
-          🎯 Why Use AnonBoard?
-        </motion.h2>
-        <motion.ul
-          className="max-w-2xl text-lg sm:text-xl space-y-4 text-left leading-relaxed"
-          variants={fadeInVariants}
-        >
-          <li>✅ <strong>100% Anonymity:</strong> No account or identity required.</li>
-          <li>🔐 <strong>Safe & Secure:</strong> No tracking or data harvesting.</li>
-          <li>🚀 <strong>Instant Feedback:</strong> Create and share in seconds.</li>
-          <li>💬 <strong>Universal Use:</strong> Ideal for companies, creators, and classrooms.</li>
-        </motion.ul>
-      </motion.section>
+      <section className="py-16 lg:py-24">
+        <div className="container grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-5 space-y-4">
+            <h2 className="font-display text-ink">Why use AnonBoard</h2>
+            <p className="text-ink-2 leading-relaxed">
+              Designed to keep the path from question to honest answer uncluttered.
+            </p>
+            <div className="pt-2 flex flex-wrap gap-3">
+              <Link to="/feedback/create" className="btn btn--ink">
+                Create a board
+              </Link>
+              <Link to="/contact" className="btn btn--quiet">
+                Contact
+              </Link>
+            </div>
+          </div>
+
+          <ul className="lg:col-span-7 divide-y divide-rule border-t border-b border-rule list-none m-0 p-0">
+            {benefits.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.title} className="py-5 flex items-start gap-4">
+                  <span className="mt-1 text-paid shrink-0">
+                    <Icon size={20} aria-hidden="true" />
+                  </span>
+                  <div className="space-y-1">
+                    <h3 className="font-display text-lg text-ink">{item.title}</h3>
+                    <p className="text-ink-2 text-sm sm:text-base">{item.detail}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
     </div>
   );
 };

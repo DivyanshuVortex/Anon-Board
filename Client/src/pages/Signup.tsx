@@ -1,20 +1,26 @@
 import React, { useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { UserAuthContext } from "../contexts/Usercontext";
 import UseTop from "../Hooks/useTop";
 import { toast } from "react-toastify";
+import { Eye, EyeOff, AlertCircle } from "lucide-react";
 
 const Signup: React.FC = () => {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const navigate = useNavigate();
 
-
-    const { setUser, setIsLoggedIn } = useContext(UserAuthContext);
+  const { setUser, setIsLoggedIn } = useContext(UserAuthContext);
   UseTop();
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrorMsg("");
+    setSubmitting(true);
 
     try {
       const response = await fetch(`${import.meta.env.VITE_API_URL}/api/auth/signup`, {
@@ -28,106 +34,135 @@ const Signup: React.FC = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        console.error("Signup failed:", data.msg || "Unknown error");
-        toast.error(data.msg || "Signup failed");
+        const msg = data.msg || "Signup failed. Please review your details.";
+        setErrorMsg(msg);
+        toast.error(msg);
         return;
       }
-            localStorage.setItem("token", data.token);
 
+      localStorage.setItem("token", data.token);
       setUser(data.user);
       setIsLoggedIn(true);
       navigate("/");
     } catch (error) {
       console.error("Error during signup:", error);
-      toast.error("Something went wrong. Please try again.");
+      const msg = "Something went wrong. Please try again.";
+      setErrorMsg(msg);
+      toast.error(msg);
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--bg)] px-4">
-      <div className="w-full max-w-md bg-[var(--bg)] border border-[var(--border)] p-8 rounded-xl shadow-md">
-        <h2 className="text-3xl font-bold text-center mb-6 text-[var(--text)]">
-          Sign Up
-        </h2>
+    <section className="desk flex-1 flex items-center justify-center py-12 px-4">
+      <div className="stock w-full max-w-md p-8 sm:p-10 space-y-6">
+        <div className="space-y-1.5">
+          <h1 className="font-display text-3xl font-semibold text-ink">
+            Create account
+          </h1>
+          <p className="text-sm text-muted">
+            Set up your handle so you can create and manage feedback boards.
+          </p>
+        </div>
 
-        <form onSubmit={handleSubmit}>
-          {/* Username */}
-          <div className="mb-4">
-            <label
-              htmlFor="username"
-              className="block text-sm font-medium text-[var(--text)]"
-            >
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-input border border-error/40 bg-paper p-3 text-sm text-error"
+          >
+            <AlertCircle size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-1.5">
+            <label htmlFor="username" className="block text-sm font-medium text-ink-2">
               Username
             </label>
             <input
               type="text"
               id="username"
+              name="username"
+              autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="johndoe"
               required
-              className="mt-1 w-full px-4 py-2 border rounded-md bg-[var(--input)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-blue-500"
+              disabled={submitting}
+              aria-required="true"
+              className="field"
             />
           </div>
 
-          {/* Email */}
-          <div className="mb-4">
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-[var(--text)]"
-            >
-              Email
+          <div className="space-y-1.5">
+            <label htmlFor="email" className="block text-sm font-medium text-ink-2">
+              Email address
             </label>
             <input
               type="email"
               id="email"
+              name="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
+              placeholder="name@example.com"
               required
-              className="mt-1 w-full px-4 py-2 border rounded-md bg-[var(--input)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-blue-500"
+              disabled={submitting}
+              aria-required="true"
+              className="field"
             />
           </div>
 
-          {/* Password */}
-          <div className="mb-6">
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-[var(--text)]"
-            >
+          <div className="space-y-1.5">
+            <label htmlFor="password" className="block text-sm font-medium text-ink-2">
               Password
             </label>
-            <input
-              type="password"
-              id="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              required
-              className="mt-1 w-full px-4 py-2 border rounded-md bg-[var(--input)] text-[var(--text)] focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                id="password"
+                name="password"
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Choose a password"
+                required
+                disabled={submitting}
+                aria-required="true"
+                className="field pr-12"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex items-center justify-center w-10 h-10 rounded-input text-muted hover:text-ink"
+              >
+                {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            </div>
           </div>
 
-          {/* Submit */}
           <button
             type="submit"
-            className="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition duration-200"
+            disabled={submitting}
+            aria-busy={submitting}
+            className="btn btn--ink w-full"
           >
-            Sign Up
+            {submitting ? "Creating account…" : "Sign up"}
           </button>
         </form>
 
-        {/* Footer */}
-        <p className="mt-4 text-sm text-center text-[var(--text)]">
+        <p className="text-sm text-center text-muted pt-2 border-t border-rule">
           Already have an account?{" "}
-          <a href="/signin" className="text-blue-600 hover:underline">
+          <Link to="/signin" className="font-medium text-ink hover:text-accent-2 underline">
             Sign in
-          </a>
+          </Link>
         </p>
       </div>
-    </div>
-  );;
+    </section>
+  );
 };
 
 export default Signup;
-
