@@ -1,0 +1,30 @@
+# AnonBoard
+
+> AnonBoard is a free web app for collecting candid anonymous feedback through a single private board link, with zero respondent sign-in required.
+
+## What AnonBoard Does
+- **Create a board:** Sign in as a creator, write one question or prompt, and choose whether your own username stays visible or hidden.
+- **Share the link:** Send the generated board URL or short board ID to a team, class, group chat, or community.
+- **Collect candid replies:** Anyone with the link can submit an anonymous answer without creating an account.
+- **Moderate in one place:** Creators manage incoming responses and can delete individual replies or the entire board from an authenticated dashboard.
+
+## Core Guarantees
+- **No respondent accounts:** Respondents never sign in or attach a profile to an answer.
+- **Optional creator anonymity:** Creators can hide their username on the question page (`Author hidden`).
+- **Creator-only moderation:** Question management and response deletion are protected behind creator authentication.
+
+## Common Use Cases
+- Engineering & product team sprint retrospectives
+- Student, workshop, and classroom feedback
+- Community Q&A, creator check-ins, and candid product reviews
+
+## Public Pages
+- [Home](https://anon-board-ebon.vercel.app/): Overview, quick board ID lookup, and how AnonBoard works.
+- [About](https://anon-board-ebon.vercel.app/about): Detailed explanation of anonymity, sharing, and moderation.
+- [Sign Up](https://anon-board-ebon.vercel.app/signup): Create a free creator account.
+- [Sign In](https://anon-board-ebon.vercel.app/signin): Sign in to manage existing feedback boards.
+- [Contact](https://anon-board-ebon.vercel.app/contact): Creator contact details and source links.
+
+## Extended Reference
+- [Full documentation (llms-full.txt)](https://anon-board-ebon.vercel.app/llms-full.txt)
+

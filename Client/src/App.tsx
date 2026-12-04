@@ -1,10 +1,11 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { MotionConfig } from "framer-motion";
 import Navbar from "./components/Navbar";
 import Bottom from "./components/Bottom";
 import UsercontentProvider from "./contexts/UsercontentProvider";
 import { ToastContainer } from "react-toastify";
+import { trackAiReferralOnce } from "./utils/geoAnalytics";
 
 const Home = lazy(() => import("./pages/Home"));
 const About = lazy(() => import("./pages/About"));
@@ -21,6 +22,10 @@ import CustomCursor from "./components/CustomCursor";
 import SoundModal from "./components/SoundModal";
 
 function App() {
+  useEffect(() => {
+    trackAiReferralOnce();
+  }, []);
+
   return (
     <MotionConfig reducedMotion="user">
       <UsercontentProvider>

@@ -2,6 +2,7 @@ import React, { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { UserAuthContext } from "../contexts/Usercontext";
 import UseTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
 import { toast } from "react-toastify";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 
@@ -16,6 +17,12 @@ const Signup: React.FC = () => {
 
   const { setUser, setIsLoggedIn } = useContext(UserAuthContext);
   UseTop();
+  usePageMeta({
+    title: "Create Account — AnonBoard",
+    description:
+      "Create a free AnonBoard account to publish anonymous question boards and manage candid replies.",
+    path: "/signup",
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

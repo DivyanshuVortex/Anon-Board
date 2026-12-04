@@ -4,6 +4,7 @@ import { UserAuthContext } from "../contexts/Usercontext";
 import { toast } from "react-toastify";
 import { useSound } from "../Hooks/useSound";
 import useTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
 import { Shield, Zap, MessageSquare, Ghost, EyeOff, ArrowUpRight } from "lucide-react";
 
 const Home: React.FC = () => {
@@ -13,6 +14,12 @@ const Home: React.FC = () => {
   const { isLoggedIn, setIsLoggedIn } = useContext(UserAuthContext);
 
   useTop();
+  usePageMeta({
+    title: "AnonBoard: Candid Anonymous Feedback",
+    description:
+      "Share one private board link and collect candid anonymous replies without requiring respondent accounts.",
+    path: "/",
+  });
 
   useEffect(() => {
     const token = localStorage.getItem("token");

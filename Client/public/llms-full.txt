@@ -1,0 +1,33 @@
+# AnonBoard
+
+> AnonBoard (`https://anon-board-ebon.vercel.app/`) is an anonymous feedback board application where creators ask a question, share a private link, and collect honest replies from respondents without requiring respondent accounts.
+
+## Creator Flow
+1. Sign up or sign in at `https://anon-board-ebon.vercel.app/signup` or `https://anon-board-ebon.vercel.app/signin`.
+2. Open the board creator (`/feedback/create`) and write one prompt or question.
+3. Choose username visibility: keep your creator username visible or hide it (`Author hidden`).
+4. Submit to receive a unique shareable board URL (`/feedback/<boardId>`) and short board ID.
+5. Open your profile (`/profile`) or board dashboard (`/dashboard/<boardId>`) to read incoming replies, refresh responses, and delete individual replies or the entire board.
+
+## Respondent Flow
+1. Open the shared link (`/feedback/<boardId>`) or paste the board link/ID into the lookup input on the home page (`https://anon-board-ebon.vercel.app/`).
+2. Read the prompt and submit an anonymous response.
+3. No sign-in, registration, or respondent profile is required.
+
+## Privacy & Moderation Guarantees
+- **Respondent anonymity:** Answers are stored against the board without tying them to a respondent account or profile.
+- **Creator anonymity toggle:** Creators control per-board whether their username appears alongside the question.
+- **Authenticated moderation:** Only the authenticated board creator can access the board's moderation dashboard and delete replies or the board.
+
+## Frequently Asked Questions
+- **What is AnonBoard?** A lightweight anonymous feedback tool for collecting candid answers via a shareable link.
+- **Do respondents need an account?** No. Respondents can answer any shared board link without signing up or logging in.
+- **Can the board creator stay anonymous too?** Yes. When creating a board, the creator can toggle username visibility off so the board displays as author hidden.
+- **Can creators moderate spam or unwanted replies?** Yes. Creators can delete individual replies or remove the entire board from their authenticated dashboard.
+- **Who is AnonBoard built for?** Teams running sprint retrospectives, teachers collecting student feedback, creators gathering community check-ins, and anyone seeking honest input without friction.
+
+## Source & Contact
+- Live app: https://anon-board-ebon.vercel.app/
+- Source code: https://github.com/DivyanshuVortex/Anon-Board
+- Contact page: https://anon-board-ebon.vercel.app/contact
+

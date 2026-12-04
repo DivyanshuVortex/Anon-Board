@@ -1,6 +1,7 @@
 import React from "react";
 import { Phone, Mail, Github, Linkedin } from "lucide-react";
 import useTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
 
 const XMark: React.FC = () => (
   <svg
@@ -33,6 +34,12 @@ const SocialIcon: React.FC<{ href: string; label: string; icon: React.ReactNode 
 
 const Contact: React.FC = () => {
   useTop();
+  usePageMeta({
+    title: "Contact — AnonBoard",
+    description:
+      "Get in touch with the creator of AnonBoard for collaborations, feedback, or source code links.",
+    path: "/contact",
+  });
 
   const channels = [
     {

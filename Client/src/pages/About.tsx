@@ -2,9 +2,16 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { PenLine, Link2, ShieldCheck, MessageSquare, Users, Lock } from "lucide-react";
 import useTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
 
 const About: React.FC = () => {
   useTop();
+  usePageMeta({
+    title: "About AnonBoard — How Anonymous Feedback Boards Work",
+    description:
+      "Learn how AnonBoard lets creators collect anonymous replies with no respondent login, optional author hiding, and private moderation.",
+    path: "/about",
+  });
 
   const benefits = [
     {

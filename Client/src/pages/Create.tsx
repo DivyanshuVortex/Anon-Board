@@ -1,6 +1,8 @@
 import React, { useContext, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import useTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
+import { trackBoardCreated } from "../utils/geoAnalytics";
 import { UserAuthContext } from "../contexts/Usercontext";
 import { Copy, Check, Eye, EyeOff, ArrowUpRight, AlertCircle } from "lucide-react";
 
@@ -16,6 +18,12 @@ const Create: React.FC = () => {
   const { isLoggedIn, setIsLoggedIn } = useContext(UserAuthContext);
 
   useTop();
+  usePageMeta({
+    title: "Create a Feedback Board — AnonBoard",
+    description:
+      "Write a prompt, choose whether your username stays visible or hidden, and generate a private anonymous feedback link.",
+    path: "/feedback/create",
+  });
 
   const hasToken = isLoggedIn || Boolean(localStorage.getItem("token"));
 
@@ -52,6 +60,7 @@ const Create: React.FC = () => {
       const result = await response.json();
       setFeedbackId(result.id);
       setLink(true);
+      trackBoardCreated(showUser);
     } catch (err) {
       console.error("Error:", err);
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");

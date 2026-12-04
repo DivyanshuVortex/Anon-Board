@@ -5,10 +5,92 @@
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="AnonBoard: share a private link, collect candid anonymous feedback, and manage every response from one board." />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <link rel="canonical" href="https://anon-board-ebon.vercel.app/" />
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://anon-board-ebon.vercel.app/llms.txt" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AnonBoard" />
+    <meta property="og:url" content="https://anon-board-ebon.vercel.app/" />
+    <meta property="og:title" content="AnonBoard: Candid Anonymous Feedback" />
+    <meta property="og:description" content="Share one private link and collect candid anonymous replies without requiring respondent accounts." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="AnonBoard: Candid Anonymous Feedback" />
+    <meta name="twitter:description" content="Share one private link and collect candid anonymous replies without requiring respondent accounts." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
     <title>AnonBoard: Candid Anonymous Feedback</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "AnonBoard",
+        "url": "https://anon-board-ebon.vercel.app/",
+        "applicationCategory": "CommunicationApplication",
+        "operatingSystem": "Web",
+        "description": "Share a private board link, collect candid anonymous feedback with no respondent sign-in, and moderate every reply from one dashboard.",
+        "featureList": [
+          "Anonymous feedback collection with zero respondent login",
+          "Optional creator username visibility toggle",
+          "Instant shareable board URLs and short board IDs",
+          "Authenticated creator dashboard for reading and deleting responses"
+        ],
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Divyanshu Chandra",
+          "sameAs": [
+            "https://github.com/DivyanshuVortex",
+            "https://linkedin.com/in/divyanshu-chandra-66074926b",
+            "https://x.com/DivyanshuVortex"
+          ]
+        }
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does AnonBoard work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Create a prompt on AnonBoard, choose whether your creator username stays visible or hidden, share the generated link or board ID, and view anonymous replies in your dashboard."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do respondents need an account to submit feedback?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Anyone with your board link or ID can submit an anonymous answer without signing up or attaching a profile."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can creators hide their identity and moderate replies?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Creators can hide their own username when creating a board and can delete individual replies or the entire board from their authenticated dashboard."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is AnonBoard best used for?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "AnonBoard is built for team retrospectives, student reviews, community check-ins, and any setting where candid feedback matters."
+            }
+          }
+        ]
+      }
+    </script>
     <script>
       (function () {
         var t = localStorage.getItem("theme");

@@ -2,9 +2,16 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import useTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
 
 const NotFound: React.FC = () => {
   useTop();
+  usePageMeta({
+    title: "Page Not Found — AnonBoard",
+    description: "This AnonBoard page or feedback board could not be found.",
+    path: window.location.pathname,
+    noIndex: true,
+  });
 
   return (
     <section className="desk flex-1 py-20 px-4 flex items-center justify-center">

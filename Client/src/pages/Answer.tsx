@@ -3,6 +3,8 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { CheckCircle2, AlertCircle, Lock, ArrowLeft } from "lucide-react";
 import Skeleton from "../components/Skeleton";
 import useTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
+import { trackFeedbackSubmitted } from "../utils/geoAnalytics";
 
 const Answer: React.FC = () => {
   const [questionData, setQuestionData] = useState({
@@ -22,6 +24,14 @@ const Answer: React.FC = () => {
   const navigate = useNavigate();
 
   useTop();
+  usePageMeta({
+    title: questionData.question
+      ? `${questionData.question} — AnonBoard`
+      : "Submit Anonymous Feedback — AnonBoard",
+    description:
+      "Share an honest anonymous reply on this AnonBoard prompt with no account or login required.",
+    path: `/feedback/${feedbackId || ""}`,
+  });
 
   useEffect(() => {
     const fetchQuestion = async () => {
@@ -103,6 +113,7 @@ const Answer: React.FC = () => {
 
       if (!resp.ok) throw new Error("Failed to submit answer");
 
+      trackFeedbackSubmitted();
       setSubmitted(true);
       setAnswer("");
       setCountdown(10);

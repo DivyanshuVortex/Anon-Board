@@ -4,6 +4,7 @@ import { UserAuthContext, type User } from "../contexts/Usercontext";
 import { Share2, Copy, Check, Eye, EyeOff, Plus, LogOut, ArrowUpRight } from "lucide-react";
 import Skeleton from "../components/Skeleton";
 import useTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
 
 const ShareButtons: React.FC<{ feedbackId: string }> = ({ feedbackId }) => {
   const [copied, setCopied] = useState(false);
@@ -280,6 +281,11 @@ const Profile: React.FC = () => {
   const navigate = useNavigate();
 
   useTop();
+  usePageMeta({
+    title: "Your Boards & Profile — AnonBoard",
+    description: "View, share, and manage all your anonymous feedback boards on AnonBoard.",
+    path: "/profile",
+  });
 
   useEffect(() => {
     const token = localStorage.getItem("token");

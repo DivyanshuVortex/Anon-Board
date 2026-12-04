@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from "react-router-dom";
 import { UserAuthContext } from "../contexts/Usercontext";
 import { Trash2, ArrowLeft, Copy, Check, AlertCircle, RefreshCw } from "lucide-react";
 import useTop from "../Hooks/useTop";
+import { usePageMeta } from "../Hooks/usePageMeta";
 import { toast } from "react-toastify";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Skeleton from "../components/Skeleton";
@@ -38,6 +39,11 @@ const Dashboard: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
 
   useTop();
+  usePageMeta({
+    title: "Board Dashboard — AnonBoard",
+    description: "Read incoming anonymous replies and moderate your AnonBoard feedback board.",
+    path: `/dashboard/${feedbackId || ""}`,
+  });
 
   const fetchFeedback = useCallback(async (showLoader = false, signal?: AbortSignal) => {
     if (!feedbackId) return;
