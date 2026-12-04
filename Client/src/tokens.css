@@ -20,8 +20,8 @@
   --color-error: oklch(52% 0.19 27);
   --color-success: oklch(50% 0.12 150);
 
-  --font-display: "General Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "General Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: "Geist Mono", ui-monospace, monospace;
 
   --text-xs: 0.8125rem;
@@ -37,7 +37,9 @@
   --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem);
   --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
 
-  --tracking-display: -0.03em;
+  --tracking-display: -0.035em;
+  --tracking-section: -0.025em;
+  --tracking-tight: -0.015em;
 
   --radius-card: 8px;
   --radius-input: 6px;
@@ -90,7 +92,7 @@
   --lit: 99.2% 0.005 80;
   --deep: 7% 0.01 40;
   --rule-hair: 1px;
-  --display-weight: 600;
+  --display-weight: 400;
   --body-weight: 400;
 
   --edge-stock: inset 0 1px 0 oklch(var(--lit) / 0.9), inset 0 -1px 0 oklch(var(--shade) / 0.07), 0 0 0 0.5px oklch(var(--shade) / 0.22), 0 1px 0 oklch(var(--shade) / 0.12);

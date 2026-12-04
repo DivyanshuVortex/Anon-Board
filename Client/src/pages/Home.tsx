@@ -87,7 +87,7 @@ const Home: React.FC = () => {
     <div className="bg-paper text-ink">
       <section className="desk border-b border-rule min-h-[calc(100dvh-5rem)] flex items-center py-12 lg:py-16">
         <div className="container grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          <div className="lg:col-span-6 space-y-6">
+          <div className="lg:col-span-6 space-y-6 enter-up">
             <h1 className="font-display text-ink max-w-[20ch]">
               Ask honestly. Hear what people really think.
             </h1>
@@ -134,16 +134,16 @@ const Home: React.FC = () => {
             </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <div className="stock p-6 sm:p-8 space-y-6">
-              <div className="flex items-start justify-between gap-4 border-b border-rule pb-4">
+          <div className="lg:col-span-6 enter-up-delay">
+            <div className="stock stock--interactive p-6 sm:p-8 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 sm:gap-4 border-b border-rule pb-4">
                 <div className="space-y-1 min-w-0">
                   <span className="text-sm text-muted block">Question board</span>
-                  <p className="font-display text-xl sm:text-2xl font-semibold text-ink">
+                  <p className="font-display text-2xl sm:text-[1.75rem] leading-tight text-ink">
                     What is one thing our team should change next sprint?
                   </p>
                 </div>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-input border border-rule text-xs text-ink-2 shrink-0">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-input border border-rule text-xs text-ink-2 shrink-0 self-start">
                   <EyeOff size={14} aria-hidden="true" />
                   <span>Author hidden</span>
                 </span>
@@ -171,12 +171,12 @@ const Home: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-rule text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-rule text-sm">
                 <span className="text-muted flex items-center gap-2">
-                  <MessageSquare size={15} aria-hidden="true" />
+                  <MessageSquare size={15} className="shrink-0" aria-hidden="true" />
                   <span>No respondent login required</span>
                 </span>
-                <span className="stamp-ink fig">Live board</span>
+                <span className="stamp-ink fig shrink-0">Live board</span>
               </div>
             </div>
           </div>
