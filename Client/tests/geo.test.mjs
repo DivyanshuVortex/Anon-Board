@@ -26,3 +26,30 @@ test("vercel.json excludes static GEO files from SPA rewrite and sets headers", 
   assert.ok(headerSources.includes("/sitemap.xml"));
   assert.ok(headerSources.includes("/llms.txt"));
 });
+
+test("robots.txt allows all search and AI crawlers and declares sitemap", () => {
+  const robots = fs.readFileSync(path.join(clientDir, "public", "robots.txt"), "utf8");
+  assert.equal(/^\s*Disallow:/im.test(robots), false, "robots.txt should not disallow paths");
+  assert.ok(robots.includes("Allow: /"));
+
+  const requiredAgents = [
+    "GPTBot",
+    "OAI-SearchBot",
+    "ChatGPT-User",
+    "ClaudeBot",
+    "Claude-Web",
+    "anthropic-ai",
+    "PerplexityBot",
+    "Google-Extended",
+    "Applebot-Extended",
+    "CCBot",
+    "Meta-ExternalAgent",
+    "Bytespider",
+    "Amazonbot",
+    "*",
+  ];
+  for (const agent of requiredAgents) {
+    assert.ok(robots.includes(`User-agent: ${agent}`), `Missing User-agent: ${agent}`);
+  }
+  assert.ok(robots.trim().endsWith("Sitemap: https://anon-board-ebon.vercel.app/sitemap.xml"));
+});
